@@ -25,8 +25,8 @@ Tags: **[P0]** blocks launch · **[P1]** should fix · **[You]** needs you (port
   - Create project → Blaze plan + budget alert → register iOS app → enable App Attest in App Check → set `FINNHUB_API_KEY` secret → deploy `functions/` → add `GoogleService-Info.plist` to `AssetRack/` and commit it (BUNDLE_ID `com.blackforestapps.assetsRack`; restrict its API key to that bundle ID).
 - [ ] Enable `statement_scan_enabled` in Remote Config
   - Once bank statement scanning is ready (default is off).
-- [ ] [P0] [You] Get a green Xcode Cloud archive
-  - Build 24 failed: App Attest wasn't enabled on the App ID. It's enabled now; the next build (likely triggered by the `ad0b8c2` push) is the first test.
+- [x] [P0] [You] Get a green Xcode Cloud archive (done 2026-12-13)
+  - Build 24 failed: App Attest wasn't enabled on the App ID. Build 30 is green after enabling it.
 - [ ] [P1] Review the 6 moderate `npm audit` warnings in `functions/`
   - Production dependencies (incl. `minimatch`); fix and redeploy rather than running `npm audit fix` blind.
 - [ ] Disable or destroy version 1 of the `FINNHUB_API_KEY` secret
