@@ -1,6 +1,6 @@
 # Assets Rack — Launch Checklist
 
-v1.0 · `com.blackforestapps.assetsRack` · iOS 18.2+ · iPhone + iPad
+v1.0 · `com.blackforestapps.assetsRack` · iOS 18.2+ · iPhone
 
 Format: `- [ ] [P0] [You] Title` · detail on an indented line · done = `- [x] … (done YYYY-MM-DD)`.
 Tags: **[P0]** blocks launch · **[P1]** should fix · **[You]** needs you (portal, account, device).
@@ -90,8 +90,8 @@ Tags: **[P0]** blocks launch · **[P1]** should fix · **[You]** needs you (port
 
 ## Build & project settings
 
-- [ ] [P0] Decide on iPad
-  - `TARGETED_DEVICE_FAMILY = 1,2` means iPad screenshots and iPad layout review. Drop to iPhone-only if not ready.
+- [x] [P0] Decide on iPad — iPhone-only for v1, `TARGETED_DEVICE_FAMILY = 1` (done 2026-12-13)
+  - Add iPad back in a later update (can't be removed once shipped). Needs 13" iPad screenshots and a layout review.
 - [ ] [P1] Align build numbers
   - `CURRENT_PROJECT_VERSION` is 1 in some configs and 2 in others; app and widget must match.
 - [ ] Set `NSHumanReadableCopyright`
@@ -107,7 +107,7 @@ Tags: **[P0]** blocks launch · **[P1]** should fix · **[You]** needs you (port
 - [ ] [P0] [You] Create the app record (name, bundle ID, SKU, primary language)
   - Confirm "Assets Rack" is available as the store name.
 - [ ] [P0] [You] Register App Group `group.blackforestapps.assetsRack` and widget bundle ID in the developer portal
-- [ ] [P0] [You] Screenshots: 6.9" iPhone (and 13" iPad if keeping iPad)
+- [ ] [P0] [You] Screenshots: 6.9" iPhone
 - [ ] [P0] [You] Description, subtitle, keywords, promotional text
 - [ ] [P0] [You] Support URL and marketing URL
 - [ ] [P0] [You] Age rating questionnaire
