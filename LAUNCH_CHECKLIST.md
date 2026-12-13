@@ -31,12 +31,18 @@ Tags: **[P0]** blocks launch · **[P1]** should fix · **[You]** needs you (port
   - Production dependencies (incl. `minimatch`); fix and redeploy rather than running `npm audit fix` blind.
 - [ ] Disable or destroy version 1 of the `FINNHUB_API_KEY` secret
   - Unused; it holds the key pasted three times. `firebase functions:secrets:destroy FINNHUB_API_KEY@1`.
+- [ ] [P0] [You] Add the iCloud capability in Xcode and test sync
+  - Signing & Capabilities on the AssetRack target: + iCloud → tick CloudKit → add container `iCloud.com.blackforestapps.assetsRack`. Background Modes "Remote notifications" is already in Info.plist. Export a backup first. Test with two devices on the same Apple Account: add, edit, delete.
+- [ ] [P0] [You] Deploy the CloudKit schema to Production
+  - CloudKit Console → container → Deploy Schema Changes, after sync works in development and before the App Store build. Without it, sync silently fails for App Store users.
+- [ ] [P1] Merge duplicate `ProjectionSettings` rows created on two devices before the first sync
+  - `ModelContext.projectionSettings()` creates one per device; `settingsList.first` then picks either.
 
 ## Data safety & persistence
 
 - [ ] [P0] Replace the "wipe store on schema mismatch" fallback
-  - `AssetRackApp.swift:15–27` deletes the SwiftData store if it fails to open: silent total data loss after an update. Add a `VersionedSchema` + `SchemaMigrationPlan`; on failure, show an error rather than delete.
-- [ ] [P0] Decide on iCloud sync for v1
+  - Wipe replaced by an error screen that leaves the store alone (uncommitted, waiting on an Xcode build). Before the first post-launch schema change, add a `VersionedSchema` + `SchemaMigrationPlan`.
+- [x] [P0] Decide on iCloud sync for v1 — enabling it (done 2026-12-13)
   - CLAUDE.md says CloudKit via `cloudKitDatabase: .automatic`, but the production `ModelConfiguration` doesn't set it and `AssetRack.entitlements` has no iCloud container. Enable it (container, entitlement, deploy schema to Production) or ship local-only and update the docs.
 - [ ] [P0] [You] Upgrade test: install previous TestFlight build, add data, upgrade to new build
 - [ ] [P1] [You] Backup export → delete app → reinstall → import round-trip
