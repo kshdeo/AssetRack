@@ -104,7 +104,7 @@ Tags: **[P0]** blocks launch · **[P1]** should fix · **[You]** needs you (port
 
 ## App Store Connect
 
-- [ ] [P0] [You] Create the app record (name, bundle ID, SKU, primary language)
+- [x] [P0] [You] Create the app record (name, bundle ID, SKU, primary language) (done 2026-12-13)
   - Confirm "Assets Rack" is available as the store name.
 - [ ] [P0] [You] Register App Group `group.blackforestapps.assetsRack` and widget bundle ID in the developer portal
 - [ ] [P0] [You] Screenshots: 6.9" iPhone
