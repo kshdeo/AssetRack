@@ -32,7 +32,7 @@ Tags: **[P0]** blocks launch · **[P1]** should fix · **[You]** needs you (port
 - [ ] Disable or destroy version 1 of the `FINNHUB_API_KEY` secret
   - Unused; it holds the key pasted three times. `firebase functions:secrets:destroy FINNHUB_API_KEY@1`.
 - [ ] [P0] [You] Add the iCloud capability in Xcode and test sync
-  - Signing & Capabilities on the AssetRack target: + iCloud → tick CloudKit → add container `iCloud.com.blackforestapps.assetsRack`. Background Modes "Remote notifications" is already in Info.plist. Export a backup first. Test with two devices on the same Apple Account: add, edit, delete.
+  - Signing & Capabilities on the AssetRack target: + iCloud → tick CloudKit → add container `iCloud.com.blackforestapps.assetsRack`. Background Modes "Remote notifications" is already in Info.plist. Capability added and existing data opened fine on 2026-12-23. Still to do: test with two devices on the same Apple Account: add, edit, delete.
 - [ ] [P0] [You] Deploy the CloudKit schema to Production
   - CloudKit Console → container → Deploy Schema Changes, after sync works in development and before the App Store build. Without it, sync silently fails for App Store users.
 - [ ] [P1] Merge duplicate `ProjectionSettings` rows created on two devices before the first sync
@@ -40,8 +40,8 @@ Tags: **[P0]** blocks launch · **[P1]** should fix · **[You]** needs you (port
 
 ## Data safety & persistence
 
-- [ ] [P0] Replace the "wipe store on schema mismatch" fallback
-  - Wipe replaced by an error screen that leaves the store alone (uncommitted, waiting on an Xcode build). Before the first post-launch schema change, add a `VersionedSchema` + `SchemaMigrationPlan`.
+- [x] [P0] Replace the "wipe store on schema mismatch" fallback (done 2026-12-23)
+  - Wipe replaced by an error screen that leaves the store alone (0a774d6). Before the first post-launch schema change, add a `VersionedSchema` + `SchemaMigrationPlan`.
 - [x] [P0] Decide on iCloud sync for v1 — enabling it (done 2026-12-13)
   - CLAUDE.md says CloudKit via `cloudKitDatabase: .automatic`, but the production `ModelConfiguration` doesn't set it and `AssetRack.entitlements` has no iCloud container. Enable it (container, entitlement, deploy schema to Production) or ship local-only and update the docs.
 - [ ] [P0] [You] Upgrade test: install previous TestFlight build, add data, upgrade to new build
@@ -52,11 +52,11 @@ Tags: **[P0]** blocks launch · **[P1]** should fix · **[You]** needs you (port
 
 ## Privacy & security
 
-- [ ] [P0] Add `PrivacyInfo.xcprivacy` to the app and widget targets
+- [x] [P0] Add `PrivacyInfo.xcprivacy` to the app and widget targets (done 2026-12-23)
   - Required-reason APIs in use: `UserDefaults` (incl. App Group suite), likely file timestamp/disk APIs. Declare no tracking.
-- [ ] [P0] Strip or `#if DEBUG` the logging of financial data
+- [x] [P0] Strip or `#if DEBUG` the logging of financial data (done 2026-12-23)
   - `StatementScanner` prints full OCR text of bank screenshots; `TickerService` logs holdings and prices. Use `Logger` with `.private` or debug-only.
-- [ ] [P0] [You] Write and host a privacy policy; link it from Settings
+- [x] [P0] [You] Write and host a privacy policy; link it from Settings (done 2026-12-23)
   - Name the third parties contacted: Yahoo Finance, Tradegate, Finnhub (via Firebase proxy), Firebase (App Check, Remote Config), frankfurter.app.
 - [ ] [P0] [You] Fill in the App Privacy "nutrition label" in App Store Connect
   - Likely "Data Not Collected" if nothing leaves the device except market lookups; confirm, including Firebase.
