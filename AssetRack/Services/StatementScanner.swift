@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SwiftUI
 import Vision
 import UIKit
@@ -99,18 +100,26 @@ final class StatementScanner {
     /// full `Extracted` (with optionals where the model couldn't decide) or
     /// an error they can show in the UI.
     func scan(image: UIImage) async throws -> Extracted {
-        print("[StatementScanner] scan() started — image \(Int(image.size.width))×\(Int(image.size.height))")
+        Log.scanner.debug("scan() started — image \(Int(image.size.width))×\(Int(image.size.height))")
         let text = try await runOCR(on: image)
-        print("[StatementScanner] OCR text (\(text.count) chars):\n----- OCR START -----\n\(text)\n----- OCR END -----")
+        Log.scanner.debug("OCR text: \(text.count) chars")
+        #if DEBUG
+        // Full OCR text is the user's bank screen: debug builds only, and
+        // still redacted unless Xcode is attached.
+        Log.scanner.debug("OCR text:\n\(text, privacy: .private)")
+        #endif
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            print("[StatementScanner] OCR returned empty text — aborting")
+            Log.scanner.notice("OCR returned empty text — aborting")
             throw ScanError.ocrFailed
         }
         let result = try await runExtraction(on: text)
-        print("[StatementScanner] extraction complete — institution=\(result.institution ?? "nil"), type=\(result.accountType?.rawValue ?? "nil"), total=\(result.totalBalance.map { String($0) } ?? "nil"), holdings=\(result.holdings.count)")
+        Log.scanner.debug("extraction complete — type=\(result.accountType?.rawValue ?? "nil"), total found=\(result.totalBalance != nil), holdings=\(result.holdings.count)")
+        #if DEBUG
+        Log.scanner.debug("institution=\(result.institution ?? "nil", privacy: .private), total=\(result.totalBalance.map { String($0) } ?? "nil", privacy: .private)")
         for h in result.holdings {
-            print("[StatementScanner]   holding: name=\(h.companyName ?? "nil") ticker=\(h.tickerSymbol) qty=\(h.quantity) price=\(h.lastPrice.map { String($0) } ?? "nil") \(h.priceCurrency ?? "")")
+            Log.scanner.debug("  holding: name=\(h.companyName ?? "nil", privacy: .private) ticker=\(h.tickerSymbol, privacy: .private) qty=\(h.quantity, privacy: .private) price=\(h.lastPrice.map { String($0) } ?? "nil", privacy: .private) \(h.priceCurrency ?? "", privacy: .private)")
         }
+        #endif
         return result
     }
 
@@ -167,7 +176,7 @@ final class StatementScanner {
             let raw = SystemLanguageModel.default.availability
             // Logged so we can see in the Xcode console why the scanner is
             // greyed out — much faster to debug than guessing.
-            print("[StatementScanner] FoundationModels availability: \(raw)")
+            Log.scanner.debug("FoundationModels availability: \(String(describing: raw))")
             switch raw {
             case .available:
                 return .available
@@ -270,16 +279,16 @@ extension StatementScanner {
 
         let session = LanguageModelSession(instructions: instructions)
         do {
-            print("[StatementScanner] sending \(ocrText.count) chars to FoundationModels…")
+            Log.scanner.debug("sending \(ocrText.count) chars to FoundationModels…")
             let response = try await session.respond(
                 to: "Extract account details from this screenshot text:\n\n\(ocrText)",
                 generating: ExtractedAccountSchema.self
             )
             let raw = response.content
-            print("[StatementScanner] raw model response: institution=\(raw.institution ?? "nil"), accountName=\(raw.accountName ?? "nil"), currency=\(raw.currency ?? "nil"), type=\(raw.accountType ?? "nil"), total=\(raw.totalBalance.map { String($0) } ?? "nil"), cash=\(raw.cashBalance.map { String($0) } ?? "nil"), holdings=\(raw.holdings.count)")
+            Log.scanner.debug("raw model response: currency=\(raw.currency ?? "nil"), type=\(raw.accountType ?? "nil"), holdings=\(raw.holdings.count), institution=\(raw.institution ?? "nil", privacy: .private), accountName=\(raw.accountName ?? "nil", privacy: .private), total=\(raw.totalBalance.map { String($0) } ?? "nil", privacy: .private), cash=\(raw.cashBalance.map { String($0) } ?? "nil", privacy: .private)")
             return normalise(raw)
         } catch {
-            print("[StatementScanner] FoundationModels error: \(error)")
+            Log.scanner.error("FoundationModels error: \(String(describing: error), privacy: .private)")
             throw ScanError.extractionFailed(error.localizedDescription)
         }
     }

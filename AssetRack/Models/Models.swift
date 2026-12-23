@@ -101,6 +101,10 @@ final class Holding {
     /// because the API returns the *previous trading session's* close.
     var previousClose: Double = 0
 
+    /// Inverse of `Account.holdings`. CloudKit sync requires every
+    /// relationship to have an inverse; SwiftData keeps it in step.
+    var account: Account?
+
     var value: Double { lastPrice * quantity }
 
     var priceSource: PriceSource {
@@ -156,11 +160,25 @@ final class Account: Identifiable {
     var createdAt: Date = Date()
     var updatedAt: Date = Date()
 
-    @Relationship(deleteRule: .cascade)
-    var holdings: [Holding] = []
+    // CloudKit requires to-many relationships to be optional. The stored
+    // properties are optional; `holdings` / `balanceHistory` below keep the
+    // non-optional API the rest of the app uses. `originalName` maps them to
+    // the columns existing stores already have.
+    @Relationship(deleteRule: .cascade, originalName: "holdings", inverse: \Holding.account)
+    var holdingsStorage: [Holding]? = []
 
-    @Relationship(deleteRule: .cascade)
-    var balanceHistory: [BalanceSnapshot] = []
+    @Relationship(deleteRule: .cascade, originalName: "balanceHistory", inverse: \BalanceSnapshot.account)
+    var balanceHistoryStorage: [BalanceSnapshot]? = []
+
+    var holdings: [Holding] {
+        get { holdingsStorage ?? [] }
+        set { holdingsStorage = newValue }
+    }
+
+    var balanceHistory: [BalanceSnapshot] {
+        get { balanceHistoryStorage ?? [] }
+        set { balanceHistoryStorage = newValue }
+    }
 
     var type: AccountType {
         get { AccountType(rawValue: typeRaw) ?? .checking }
@@ -334,6 +352,9 @@ final class BalanceSnapshot {
     var id: UUID = UUID()
     var balance: Double = 0.0
     var recordedAt: Date = Date()
+
+    /// Inverse of `Account.balanceHistory`, required by CloudKit sync.
+    var account: Account?
 
     init(balance: Double, recordedAt: Date = Date()) {
         self.id = UUID()

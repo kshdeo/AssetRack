@@ -13,7 +13,7 @@ struct OnboardingView: View {
     private let pages: [OnboardingPage.Content] = [
         .init(
             hero: .symbol("chart.pie.fill", gradient: [.blue, .purple]),
-            title: "AssetRack",
+            title: "Assets Rack",
             subtitle: "Your net worth, quietly tracked.",
             features: []
         ),

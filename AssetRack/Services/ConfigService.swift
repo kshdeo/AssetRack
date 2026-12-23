@@ -66,7 +66,7 @@ final class ConfigService {
         do {
             _ = try await remoteConfig.fetchAndActivate()
         } catch {
-            print("[ConfigService] Fetch failed, using last known values: \(error.localizedDescription)")
+            Log.config.notice("Fetch failed, using last known values: \(error.localizedDescription)")
         }
         minSupportedVersion = remoteConfig.configValue(forKey: Key.minSupportedVersion).stringValue
         finnhubSearchEnabled = remoteConfig.configValue(forKey: Key.finnhubSearchEnabled).boolValue

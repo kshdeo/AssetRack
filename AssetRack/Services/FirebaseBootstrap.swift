@@ -12,7 +12,7 @@ enum FirebaseBootstrap {
     static func configure() {
         guard !isConfigured else { return }
         guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else {
-            print("[FirebaseBootstrap] GoogleService-Info.plist missing — running without Firebase")
+            Log.app.notice("GoogleService-Info.plist missing — running without Firebase")
             return
         }
         // Must be set before configure().

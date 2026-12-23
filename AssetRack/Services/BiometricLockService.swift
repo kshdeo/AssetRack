@@ -68,7 +68,7 @@ final class BiometricLockService {
     func authenticate() async {
         authError = nil
         let context = LAContext()
-        let reason = "Unlock AssetRack to view your financial data."
+        let reason = "Unlock Assets Rack to view your financial data."
         do {
             let success: Bool = try await withCheckedThrowingContinuation { continuation in
                 context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { success, error in

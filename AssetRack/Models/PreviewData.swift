@@ -6,7 +6,7 @@ extension ModelContainer {
 
     @MainActor
     static var previewContainer: ModelContainer = {
-        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         let container = try! ModelContainer(for: schema, configurations: [config])
         seedSampleData(into: container.mainContext)
         return container

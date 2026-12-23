@@ -165,6 +165,9 @@ struct SettingsView: View {
                         } label: {
                             Label("Show Welcome Tour", systemImage: "sparkles")
                         }
+                        Link(destination: URL(string: "https://kshdeo.github.io/BlackforestApps/assetsrack/")!) {
+                            Label("Privacy Policy", systemImage: "hand.raised")
+                        }
                     } header: {
                         Text("About")
                     } footer: {

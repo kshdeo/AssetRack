@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Observation
 import SwiftData
 
@@ -53,7 +54,7 @@ final class TickerService {
     @MainActor
     func fetchIfNeeded(context: ModelContext, currency: CurrencyService) async {
         guard shouldFetch else {
-            print("[TickerService] Skipping fetch — last fetched \(lastFetched?.formatted() ?? "never"), threshold not reached")
+            Log.ticker.debug("Skipping fetch — last fetched \(self.lastFetched?.formatted() ?? "never"), threshold not reached")
             return
         }
         await fetch(context: context, currency: currency)
@@ -64,12 +65,12 @@ final class TickerService {
         let accounts = (try? context.fetch(FetchDescriptor<Account>())) ?? []
         let allHoldings = accounts.flatMap { $0.holdings }
         guard !allHoldings.isEmpty else {
-            print("[TickerService] No holdings found — skipping fetch")
+            Log.ticker.debug("No holdings found — skipping fetch")
             return
         }
 
         guard !isLoading else {
-            print("[TickerService] Already loading — skipping concurrent fetch")
+            Log.ticker.debug("Already loading — skipping concurrent fetch")
             return
         }
         isLoading = true
@@ -99,9 +100,9 @@ final class TickerService {
             if !yahooHoldings.isEmpty {
                 let symbols = Array(Set(yahooHoldings.map { $0.tickerSymbol }))
                 let joined = symbols.joined(separator: ",")
-                print("[TickerService] Yahoo Finance: fetching \(joined)")
+                Log.ticker.debug("Yahoo Finance: fetching \(symbols.count) symbol(s): \(joined, privacy: .private)")
                 let prices = try await fetchYahooPrices(symbols: joined)
-                print("[TickerService] Yahoo Finance: got \(prices.count) prices")
+                Log.ticker.debug("Yahoo Finance: got \(prices.count) prices")
                 let fetchedAt = Date()
                 for holding in yahooHoldings {
                     if let result = prices[holding.tickerSymbol] {
@@ -109,9 +110,9 @@ final class TickerService {
                         holding.previousClose = result.previousClose
                         holding.priceCurrency = result.currency
                         holding.lastPriceFetchedAt = result.tradedAt ?? fetchedAt
-                        print("[TickerService] \(holding.tickerSymbol): \(result.price) \(result.currency)")
+                        Log.ticker.debug("\(holding.tickerSymbol, privacy: .private): \(result.price, privacy: .private) \(result.currency, privacy: .private)")
                     } else {
-                        print("[TickerService] \(holding.tickerSymbol): no price in Yahoo response")
+                        Log.ticker.notice("\(holding.tickerSymbol, privacy: .private): no price in Yahoo response")
                         errors[holding.tickerSymbol] = "Price unavailable"
                     }
                 }
@@ -119,7 +120,7 @@ final class TickerService {
 
             // Fetch Tradegate prices (concurrent, one request per ISIN)
             if !tradegateHoldings.isEmpty {
-                print("[TickerService] Tradegate: fetching \(tradegateHoldings.count) holding(s)")
+                Log.ticker.debug("Tradegate: fetching \(tradegateHoldings.count) holding(s)")
                 await fetchTradegatePrices(tradegateHoldings)
             }
 
@@ -128,12 +129,12 @@ final class TickerService {
             lastFetched = Date()
             UserDefaults.standard.set(lastFetched, forKey: fetchedAtKey)
             try? context.save()
-            print("[TickerService] Fetch complete, context saved")
+            Log.ticker.debug("Fetch complete, context saved")
         } catch let urlError as URLError where urlError.code == .cancelled {
             // Task was cancelled (e.g. refreshable gesture released) — not a real failure
-            print("[TickerService] Fetch cancelled")
+            Log.ticker.debug("Fetch cancelled")
         } catch {
-            print("[TickerService] Yahoo Finance fetch failed: \(error)")
+            Log.ticker.error("Yahoo Finance fetch failed: \(String(describing: error), privacy: .private)")
             for holding in yahooHoldings {
                 errors[holding.tickerSymbol] = "Could not fetch price"
             }
@@ -162,7 +163,7 @@ final class TickerService {
             for holding in holdings {
                 group.addTask {
                     guard !holding.isin.isEmpty else {
-                        print("[TickerService] \(holding.tickerSymbol): no ISIN — skipping Tradegate fetch")
+                        Log.ticker.notice("\(holding.tickerSymbol, privacy: .private): no ISIN — skipping Tradegate fetch")
                         return
                     }
                     do {
@@ -173,12 +174,12 @@ final class TickerService {
                             holding.priceCurrency = "EUR"
                             holding.lastPriceFetchedAt = TradegateSession.latestTradingMoment()
                         }
-                        print("[TickerService] Tradegate \(holding.tickerSymbol) (\(holding.isin)): \(quote.last) EUR (prev close \(quote.close))")
+                        Log.ticker.debug("Tradegate \(holding.tickerSymbol, privacy: .private) (\(holding.isin, privacy: .private)): \(quote.last, privacy: .private) EUR (prev close \(quote.close, privacy: .private))")
                     } catch {
                         await MainActor.run {
                             self.errors[holding.tickerSymbol] = "Could not fetch Tradegate price"
                         }
-                        print("[TickerService] Tradegate \(holding.tickerSymbol): \(error)")
+                        Log.ticker.error("Tradegate \(holding.tickerSymbol, privacy: .private): \(String(describing: error), privacy: .private)")
                     }
                 }
             }
@@ -206,12 +207,12 @@ final class TickerService {
     }
 
     private func fetchCrumb() async throws -> String {
-        print("[TickerService] Fetching crumb...")
+        Log.ticker.debug("Fetching crumb...")
         let cookieURL = URL(string: "https://fc.yahoo.com")!
         var req = URLRequest(url: cookieURL)
         req.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15", forHTTPHeaderField: "User-Agent")
         let (_, cookieResponse) = (try? await URLSession.shared.data(for: req)) ?? (Data(), nil)
-        print("[TickerService] Cookie response status: \((cookieResponse as? HTTPURLResponse)?.statusCode ?? -1)")
+        Log.ticker.debug("Cookie response status: \((cookieResponse as? HTTPURLResponse)?.statusCode ?? -1)")
 
         let crumbURL = URL(string: "https://query2.finance.yahoo.com/v1/test/getcrumb")!
         var crumbReq = URLRequest(url: crumbURL)
@@ -219,7 +220,7 @@ final class TickerService {
         let (data, response) = try await URLSession.shared.data(for: crumbReq)
         let status = (response as? HTTPURLResponse)?.statusCode ?? -1
         let crumbString = String(data: data, encoding: .utf8) ?? ""
-        print("[TickerService] Crumb response status: \(status), crumb: '\(crumbString)'")
+        Log.ticker.debug("Crumb response status: \(status), crumb: '\(crumbString, privacy: .private)'")
 
         guard status == 200, !crumbString.isEmpty else {
             throw URLError(.userAuthenticationRequired)
@@ -229,7 +230,6 @@ final class TickerService {
 
     private func fetchYahooPrices(symbols: String) async throws -> [String: YahooPrice] {
         if crumb == nil { crumb = try await fetchCrumb() }
-        print("[TickerService] Using crumb: '\(crumb ?? "nil")'")
 
         var components = URLComponents(string: "https://query1.finance.yahoo.com/v7/finance/quote")!
         components.queryItems = [
@@ -242,10 +242,10 @@ final class TickerService {
 
         let (data, response) = try await URLSession.shared.data(for: request)
         let statusCode = (response as? HTTPURLResponse)?.statusCode ?? 0
-        print("[TickerService] Quote response status: \(statusCode)")
+        Log.ticker.debug("Quote response status: \(statusCode)")
 
         if statusCode == 401 {
-            print("[TickerService] 401 — refreshing crumb and retrying")
+            Log.ticker.notice("401 — refreshing crumb and retrying")
             crumb = try await fetchCrumb()
             components.queryItems = [
                 URLQueryItem(name: "symbols", value: symbols),
@@ -255,14 +255,14 @@ final class TickerService {
             retry.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15", forHTTPHeaderField: "User-Agent")
             let (retryData, retryResponse) = try await URLSession.shared.data(for: retry)
             let retryStatus = (retryResponse as? HTTPURLResponse)?.statusCode ?? 0
-            print("[TickerService] Retry status: \(retryStatus)")
+            Log.ticker.debug("Retry status: \(retryStatus)")
             guard retryStatus == 200 else { throw URLError(.badServerResponse) }
             return try Self.parseYahooQuotes(from: retryData)
         }
 
         guard statusCode == 200 else {
             if let body = String(data: data, encoding: .utf8) {
-                print("[TickerService] Non-200 response body: \(body)")
+                Log.ticker.error("Non-200 response (\(statusCode)) body: \(body, privacy: .private)")
             }
             throw URLError(.badServerResponse)
         }
@@ -278,13 +278,13 @@ final class TickerService {
                 if let price = quote.normalisedPrice {
                     result[quote.symbol] = (price, quote.normalisedPreviousClose ?? 0, quote.normalisedCurrency, quote.tradedAt)
                 } else {
-                    print("[TickerService] \(quote.symbol): no price field in response, skipping")
+                    Log.ticker.notice("\(quote.symbol, privacy: .private): no price field in response, skipping")
                 }
             }
             return result
         } catch {
-            print("[TickerService] JSON decode error: \(error)")
-            print("[TickerService] Raw response: \(String(data: data, encoding: .utf8)?.prefix(500) ?? "nil")")
+            Log.ticker.error("JSON decode error: \(String(describing: error), privacy: .private)")
+            Log.ticker.debug("Raw response: \(String(String(data: data, encoding: .utf8)?.prefix(500) ?? "nil"), privacy: .private)")
             throw error
         }
     }

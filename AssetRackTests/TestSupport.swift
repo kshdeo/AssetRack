@@ -14,7 +14,7 @@ func makeCurrency() -> CurrencyService {
 /// Fresh in-memory SwiftData stack. Keep the container alive for the duration
 /// of the test — suites store both so the context stays valid.
 func makeContext() -> (container: ModelContainer, context: ModelContext) {
-    let config = ModelConfiguration(schema: ModelContainer.schema, isStoredInMemoryOnly: true)
+    let config = ModelConfiguration(schema: ModelContainer.schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try! ModelContainer(for: ModelContainer.schema, configurations: [config])
     return (container, ModelContext(container))
 }

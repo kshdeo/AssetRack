@@ -13,7 +13,7 @@ struct LockView: View {
                 .foregroundStyle(.primary.opacity(0.8))
                 .padding(.bottom, 28)
 
-            Text("AssetRack is Locked")
+            Text("Assets Rack is Locked")
                 .font(.title2.weight(.semibold))
                 .padding(.bottom, 8)
 
