@@ -106,7 +106,7 @@ Tags: **[P0]** blocks launch · **[P1]** should fix · **[You]** needs you (port
   - Shows as "AssetsRackWidget".
 - [ ] [P1] [You] App icon and widget icon checked at all sizes, light/dark/tinted
 - [ ] Remove `.DS_Store` files from the repo and gitignore them
-- [ ] [P0] [You] Archive a Release build and validate in Organizer
+- [x] [P0] [You] Archive a Release build and validate in Organizer — covered by the Xcode Cloud archive, which App Store Connect validated on upload (done 2026-12-23)
 
 ## App Store Connect
 
@@ -128,7 +128,7 @@ Tags: **[P0]** blocks launch · **[P1]** should fix · **[You]** needs you (port
 
 ## TestFlight
 
-- [ ] [P0] [You] Upload first build to TestFlight
+- [x] [P0] [You] Upload first build to TestFlight (done 2026-12-23)
 - [ ] [P0] [You] Internal testing on at least two physical devices
 - [ ] [You] External beta (requires Beta App Review)
 - [ ] [P1] [You] Collect feedback, triage crashes from Xcode Organizer
