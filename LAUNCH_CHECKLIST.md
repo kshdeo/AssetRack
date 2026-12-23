@@ -33,7 +33,7 @@ Tags: **[P0]** blocks launch · **[P1]** should fix · **[You]** needs you (port
   - Unused; it holds the key pasted three times. `firebase functions:secrets:destroy FINNHUB_API_KEY@1`.
 - [ ] [P0] [You] Add the iCloud capability in Xcode and test sync
   - Signing & Capabilities on the AssetRack target: + iCloud → tick CloudKit → add container `iCloud.com.blackforestapps.assetsRack`. Background Modes "Remote notifications" is already in Info.plist. Capability added and existing data opened fine on 2026-12-23. Still to do: test with two devices on the same Apple Account: add, edit, delete.
-- [ ] [P0] [You] Deploy the CloudKit schema to Production
+- [x] [P0] [You] Deploy the CloudKit schema to Production (done 2026-12-23)
   - CloudKit Console → container → Deploy Schema Changes, after sync works in development and before the App Store build. Without it, sync silently fails for App Store users.
 - [ ] [P1] Merge duplicate `ProjectionSettings` rows created on two devices before the first sync
   - `ModelContext.projectionSettings()` creates one per device; `settingsList.first` then picks either.
